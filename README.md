@@ -1,4 +1,6 @@
-# Full Page Shot
+# Snaproll
+
+**Roll down, snap it all.**
 
 A small Chrome extension that takes a screenshot of the **whole page**, not just what fits on screen.
 Click the icon (or press `Alt+Shift+S`), it scrolls the page to the bottom, captures each screen and stitches them into one PNG.

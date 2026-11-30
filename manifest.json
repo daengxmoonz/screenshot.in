@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Full Page Shot",
+  "name": "Snaproll",
   "version": "1.0.0",
-  "description": "One click: scrolls the page to the bottom and saves the whole page as a single PNG.",
+  "description": "Roll down, snap it all. One click scrolls the page to the bottom and saves the whole page as a single PNG.",
   "action": {
     "default_title": "Screenshot the whole page",
     "default_icon": {
