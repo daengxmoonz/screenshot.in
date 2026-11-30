@@ -1,6 +1,6 @@
-# Snaproll
+# SSin
 
-**Roll down, snap it all.**
+**SS-in aja, sampai bawah.** (Indonesian slang for "just screenshot it, all the way down.")
 
 A small Chrome extension that takes a screenshot of the **whole page**, not just what fits on screen.
 Click the icon (or press `Alt+Shift+S`), it scrolls the page to the bottom, captures each screen and stitches them into one PNG.

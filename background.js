@@ -1,4 +1,4 @@
-// Snaproll: klik ikon -> halaman di-scroll per layar sampai bawah,
+// SSin: klik ikon -> halaman di-scroll per layar sampai bawah,
 // tiap layar difoto, lalu disatukan jadi satu PNG dan diunduh.
 
 const CAPTURE_GAP_MS = 550;   // Chrome membatasi captureVisibleTab sekitar 2x per detik
@@ -14,7 +14,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     await capturePage(tab);
     await setBadge('', '');
   } catch (err) {
-    console.error('Snaproll:', err);
+    console.error('SSin:', err);
     await setBadge('ERR', '#dc2626');
     setTimeout(() => setBadge('', ''), 4000);
   } finally {
