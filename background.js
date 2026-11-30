@@ -1,9 +1,11 @@
-// SSin: klik ikon -> halaman di-scroll per layar sampai bawah,
-// tiap layar difoto, lalu disatukan jadi satu PNG dan diunduh.
+// screenshot.in: klik ikon -> halaman di-scroll per layar sampai bawah,
+// tiap layar difoto, disatukan jadi satu PNG, lalu hasilnya dibuka di tab baru.
+
+importScripts('db.js');
 
 const CAPTURE_GAP_MS = 550;   // Chrome membatasi captureVisibleTab sekitar 2x per detik
 const MAX_PAGE_CSS_PX = 60000; // batas tinggi halaman (supaya infinite scroll tidak jalan terus)
-const MAX_PART_PX = 30000;    // batas tinggi satu gambar; lebih dari ini dipecah jadi beberapa file
+const MAX_PART_PX = 30000;    // batas tinggi satu gambar; lebih dari ini dipecah jadi beberapa bagian
 
 let busy = false;
 
@@ -14,7 +16,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     await capturePage(tab);
     await setBadge('', '');
   } catch (err) {
-    console.error('SSin:', err);
+    console.error('screenshot.in:', err);
     await setBadge('ERR', '#dc2626');
     setTimeout(() => setBadge('', ''), 4000);
   } finally {
@@ -49,10 +51,10 @@ async function capturePage(tab) {
   }
 
   await setBadge('...', '#16a34a');
-  await stitchAndDownload(shots, info.viewW, pageH, tab.title);
+  await stitchAndOpen(shots, info.viewW, pageH, tab);
 }
 
-async function stitchAndDownload(shots, viewW, pageH, title) {
+async function stitchAndOpen(shots, viewW, pageH, tab) {
   const frames = await Promise.all(
     shots.map(async (s) => ({
       y: s.y,
@@ -67,7 +69,7 @@ async function stitchAndDownload(shots, viewW, pageH, title) {
     Math.max(...frames.map((f) => Math.round(f.y * scale) + f.bmp.height)),
   );
   const parts = Math.ceil(total / MAX_PART_PX);
-  const base = fileBase(title);
+  const blobs = [];
 
   for (let p = 0; p < parts; p++) {
     const offset = p * MAX_PART_PX;
@@ -78,13 +80,22 @@ async function stitchAndDownload(shots, viewW, pageH, title) {
       const top = Math.round(f.y * scale) - offset;
       if (top < h && top + f.bmp.height > 0) ctx.drawImage(f.bmp, 0, top);
     }
-    const blob = await canvas.convertToBlob({ type: 'image/png' });
-    await chrome.downloads.download({
-      url: await blobToDataUrl(blob),
-      filename: parts > 1 ? `${base}-${p + 1}.png` : `${base}.png`,
-    });
+    blobs.push(await canvas.convertToBlob({ type: 'image/png' }));
   }
   frames.forEach((f) => f.bmp.close());
+
+  // Simpan di IndexedDB milik ekstensi, lalu halaman hasil membacanya lewat id.
+  const id = crypto.randomUUID();
+  await shotPut(id, {
+    created: Date.now(),
+    title: tab.title || '',
+    url: tab.url || '',
+    name: fileBase(tab.title),
+    width,
+    height: total,
+    parts: blobs,
+  });
+  await chrome.tabs.create({ url: `result.html#${id}`, index: tab.index + 1, openerTabId: tab.id });
 }
 
 // ---------- fungsi yang dijalankan di dalam halaman (harus berdiri sendiri) ----------
@@ -168,11 +179,3 @@ function fileBase(title) {
   return `${clean || 'screenshot'}_${stamp}`;
 }
 
-async function blobToDataUrl(blob) {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  }
-  return `data:${blob.type};base64,${btoa(bin)}`;
-}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>screenshot.in</title>
+  <link rel="icon" href="icons/icon32.png" />
+  <link rel="stylesheet" href="result.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <img src="icons/icon32.png" alt="" width="22" height="22" />
+      <span>screenshot<b>.in</b></span>
+    </div>
+    <div class="meta">
+      <div id="title" class="title">Loading…</div>
+      <div id="info" class="info"></div>
+    </div>
+    <div class="actions">
+      <button id="copy" class="btn" disabled>Copy</button>
+      <button id="download" class="btn primary" disabled>Download PNG</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main id="shots" class="shots"></main>
+
+  <script src="db.js"></script>
+  <script src="result.js"></script>
+</body>
+</html>

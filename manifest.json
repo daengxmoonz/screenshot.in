@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SSin",
+  "name": "screenshot.in",
   "version": "1.0.0",
-  "description": "SS-in aja, sampai bawah. One click scrolls the page to the bottom and saves the whole page as a single PNG.",
+  "description": "One click, the whole page. One click scrolls the page to the bottom and opens the whole page as one image, ready to download or copy.",
   "action": {
     "default_title": "Screenshot the whole page",
     "default_icon": {
@@ -20,7 +20,7 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["activeTab", "scripting", "downloads"],
+  "permissions": ["activeTab", "scripting"],
   "commands": {
     "_execute_action": {
       "suggested_key": { "default": "Alt+Shift+S" },
