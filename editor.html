@@ -23,6 +23,7 @@
       <button class="ibtn" data-tool="blur" data-icon="blur" title="Blur (B)"></button>
       <button class="ibtn" data-tool="crop" data-icon="crop" title="Crop (C)"></button>
     </div>
+    <button id="formatBtn" class="ibtn" data-icon="frame" title="Format: URL, date, padding (U)">Format</button>
     <span class="sep"></span>
 
     <div class="colors" id="colors"></div>
@@ -45,11 +46,37 @@
     <button id="save" class="ibtn primary boxed" title="Save (Ctrl+S)">Save</button>
   </header>
 
-  <main id="wrap" class="wrap">
-    <div id="holder" class="holder">
-      <canvas id="canvas"></canvas>
-    </div>
-  </main>
+  <div class="workspace">
+    <main id="wrap" class="wrap">
+      <div id="holder" class="holder">
+        <canvas id="canvas"></canvas>
+      </div>
+    </main>
+
+    <aside id="panel" class="panel" hidden>
+      <div class="panel-head">
+        <b>Format</b>
+        <button id="panelClose" class="close" title="Close (Esc)">×</button>
+      </div>
+      <section>
+        <h3>URL &amp; Browser</h3>
+        <div id="opt-browser" class="opts"></div>
+      </section>
+      <section>
+        <h3>Date &amp; Time of Capture</h3>
+        <div id="opt-date" class="opts"></div>
+      </section>
+      <section>
+        <h3>Padding</h3>
+        <div id="opt-pad" class="opts"></div>
+        <div id="bg-row" class="bg-row">
+          <span>Background</span>
+          <div id="opt-bg" class="bgs"></div>
+        </div>
+        <label class="round"><input type="checkbox" id="opt-round" /> Rounded corners &amp; shadow</label>
+      </section>
+    </aside>
+  </div>
 
   <script src="shared.js"></script>
   <script src="icons.js"></script>

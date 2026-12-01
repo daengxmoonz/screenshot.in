@@ -13,6 +13,7 @@ Click the icon (or press `Alt+Shift+S`), watch the progress bar, and the full pa
 - **Progress bar** in the popup while it works. The popup sits outside the page, so it never ends up in the screenshot.
 - **See the whole length at once.** The result fits the screen top to bottom. Click to zoom in where you clicked, click again to zoom out.
 - **Editor:** rectangle, oval, line, arrow, text, blur (pixelate) and crop, with undo/redo and zoom. Shortcuts `R` `O` `L` `A` `T` `B` `C`, `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S`.
+- **Format (`U`):** wrap the screenshot in a Mac or Windows browser frame with the page URL, or a simple URL strip on top or bottom. Stamp the capture date (date, date & time or ISO). Add padding with a background color, rounded corners and a shadow.
 - **Export:** PNG or JPG, PDF (long pages split over A4 or Letter pages), or copy to clipboard.
 - **History:** every screenshot is kept in a list where you can reopen, download or delete them.
 - **Settings:** file format, PDF paper size, download right after capture, hide sticky headers.
