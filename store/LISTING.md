@@ -81,7 +81,7 @@ Take a screenshot of the entire web page the user is viewing, then let the user 
 
 **Privacy policy URL:**
 ```
-https://github.com/daengxmoonz/screenshot.in/blob/main/PRIVACY.md
+https://hahah.id/projects/screenshot-in/privacy/
 ```
 
 ## Distribution tab

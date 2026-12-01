@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/daengxmoonz/screenshot.in/releases/latest/download/screenshot.in.zip"><img src="https://img.shields.io/badge/Get%20it%20for-Chrome-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Get it for Chrome" /></a>
+  <a href="https://chromewebstore.google.com/detail/nmedcaclpgkcjlblgkpkogmpgnlpibna"><img src="https://img.shields.io/badge/Get%20it%20for-Chrome-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Get it for Chrome" /></a>
   &nbsp;
   <a href="#install"><img src="https://img.shields.io/badge/Install-guide-27272a?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Install guide" /></a>
   &nbsp;
@@ -11,7 +11,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/daengxmoonz/screenshot.in?style=flat-square&color=16a34a&label=version" alt="Latest version" />
+  <a href="https://chromewebstore.google.com/detail/nmedcaclpgkcjlblgkpkogmpgnlpibna"><img src="https://img.shields.io/chrome-web-store/v/nmedcaclpgkcjlblgkpkogmpgnlpibna?style=flat-square&color=16a34a&label=chrome%20web%20store" alt="Chrome Web Store version" /></a>
+  <a href="https://chromewebstore.google.com/detail/nmedcaclpgkcjlblgkpkogmpgnlpibna"><img src="https://img.shields.io/chrome-web-store/users/nmedcaclpgkcjlblgkpkogmpgnlpibna?style=flat-square&color=16a34a" alt="Chrome Web Store users" /></a>
+  <a href="https://chromewebstore.google.com/detail/nmedcaclpgkcjlblgkpkogmpgnlpibna"><img src="https://img.shields.io/chrome-web-store/rating/nmedcaclpgkcjlblgkpkogmpgnlpibna?style=flat-square&color=16a34a" alt="Chrome Web Store rating" /></a>
   <img src="https://img.shields.io/badge/Manifest-V3-3b82f6?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/works%20on-Chrome%20%C2%B7%20Edge%20%C2%B7%20Brave-71717a?style=flat-square" alt="Works on Chrome, Edge and Brave" />
   <img src="https://img.shields.io/badge/data%20collected-none-16a34a?style=flat-square" alt="No data collected" />
@@ -65,6 +67,10 @@
 | Editor actions | <kbd>Delete</kbd> remove · arrow keys nudge · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo / redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save |
 
 ## Install
+
+**From the Chrome Web Store (recommended):** open **[screenshot.in on the Chrome Web Store](https://chromewebstore.google.com/detail/nmedcaclpgkcjlblgkpkogmpgnlpibna)** and click **Add to Chrome**. Updates arrive automatically.
+
+**Manual install (latest build from GitHub):**
 
 1. Download **[screenshot.in.zip](https://github.com/daengxmoonz/screenshot.in/releases/latest/download/screenshot.in.zip)** and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
