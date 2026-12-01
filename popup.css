@@ -15,14 +15,40 @@ header {
   font-size: 17px;
 }
 header b { color: #4ade80; font-weight: 600; }
-main { padding: 18px 16px 14px; }
-#status { margin: 0 0 14px; color: #3f3f46; }
+main { padding: 18px 16px 16px; }
+#status { margin: 0 0 12px; color: #3f3f46; display: flex; justify-content: space-between; }
 #status.error { color: #dc2626; }
-.bar { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; }
-.bar span { height: 14px; border-radius: 3px; background: #e4e4e7; transition: background 0.2s; }
-.bar span.on { background: #18181b; }
-.bar span.next { background: #a1a1aa; }
-.bar.done span { background: #16a34a; }
+#pct { color: #71717a; font-variant-numeric: tabular-nums; }
+
+/* bar yang terisi mulus, dengan garis-garis yang terus berjalan */
+.track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #e4e4e7;
+  overflow: hidden;
+}
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background-color: #16a34a;
+  background-image: linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.22) 25%, transparent 25%,
+    transparent 50%, rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.22) 75%, transparent 75%, transparent
+  );
+  background-size: 20px 20px;
+  animation: stripes 0.6s linear infinite;
+  transition: width 0.25s ease-out;
+}
+@keyframes stripes {
+  to { background-position: 20px 0; }
+}
+.track.done .fill { width: 100% !important; }
+
 footer {
   display: flex;
   justify-content: space-between;

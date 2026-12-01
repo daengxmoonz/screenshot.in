@@ -1,31 +1,61 @@
 // Popup: begitu dibuka langsung mulai screenshot, lalu tampilkan progresnya.
 // Popup tidak ikut terfoto karena berada di luar halaman.
+//
+// Background hanya melapor tiap satu layar selesai (kira-kira tiap 0,6 detik).
+// Supaya bar tidak loncat-loncat, bar terus maju pelan menuju layar berikutnya
+// dan tidak pernah melewatinya sebelum laporan berikutnya datang.
 
-const SEGMENTS = 16;
-const bar = document.getElementById('bar');
-const status = document.getElementById('status');
+const STEP_MS = 650; // perkiraan waktu satu layar (jeda capture + scroll)
 
-for (let i = 0; i < SEGMENTS; i++) bar.appendChild(document.createElement('span'));
+const fill = document.getElementById('fill');
+const track = document.getElementById('track');
+const label = document.getElementById('label');
+const pct = document.getElementById('pct');
 
-function show(done, total) {
-  const filled = Math.round((done / Math.max(1, total)) * SEGMENTS);
-  [...bar.children].forEach((s, i) => {
-    s.className = i < filled ? 'on' : i === filled ? 'next' : '';
-  });
-  if (done >= total) {
-    bar.classList.add('done');
-    status.textContent = 'Stitching it together…';
-  }
+let shown = 0;   // persen yang sedang ditampilkan
+let from = 0;    // persen saat laporan terakhir
+let to = 0;      // batas sampai laporan berikutnya
+let since = performance.now();
+let finished = false;
+
+function onProgress(done, total) {
+  total = Math.max(1, total);
+  from = Math.max(shown, (done / total) * 100);
+  to = Math.min(100, ((done + 1) / total) * 100);
+  since = performance.now();
+  if (done >= total) finish();
 }
 
+function finish() {
+  finished = true;
+  track.classList.add('done');
+  pct.textContent = '100%';
+  label.textContent = 'Stitching it together…';
+}
+
+function tick(now) {
+  if (!finished) {
+    // maju dengan kecepatan rata menuju batas, tahan di 98% langkah sampai laporan berikutnya datang
+    const t = Math.min(1, (now - since) / STEP_MS);
+    const target = from + (to - from) * 0.98 * t;
+    shown = Math.max(shown, target);
+    fill.style.width = `${shown}%`;
+    pct.textContent = `${Math.floor(shown)}%`;
+    requestAnimationFrame(tick);
+  }
+}
+requestAnimationFrame(tick);
+
 function fail(message) {
-  status.textContent = message;
-  status.classList.add('error');
-  bar.hidden = true;
+  finished = true;
+  document.getElementById('status').classList.add('error');
+  label.textContent = message;
+  pct.textContent = '';
+  track.hidden = true;
 }
 
 chrome.runtime.onMessage.addListener((msg) => {
-  if (msg.type === 'progress') show(msg.done, msg.total);
+  if (msg.type === 'progress') onProgress(msg.done, msg.total);
   if (msg.type === 'error') fail(msg.message);
 });
 
@@ -36,5 +66,5 @@ chrome.runtime.onMessage.addListener((msg) => {
     return;
   }
   const job = await chrome.runtime.sendMessage({ type: 'start', tab });
-  if (job) show(job.done, job.total);
+  if (job) onProgress(job.done, job.total);
 })();
