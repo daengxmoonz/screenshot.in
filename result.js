@@ -1,79 +1,131 @@
-// Halaman hasil: tampilkan screenshot, tombol Download PNG dan Copy.
+// Halaman hasil: seluruh screenshot terlihat dari atas sampai bawah, klik untuk zoom.
 
 const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const id = decodeURIComponent(location.hash.slice(1));
 
-function toast(msg) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove('show'), 2000);
+let entry;
+let imgs = [];
+let partHeights = [];
+let zoomed = false;
+
+function layout() {
+  const stage = $('stage');
+  const cssScale = entry.scale || window.devicePixelRatio || 1;
+  const naturalW = entry.width / cssScale; // ukuran asli di layar
+  const maxW = stage.clientWidth - 32;
+
+  if (zoomed) {
+    const w = Math.min(naturalW, maxW);
+    imgs.forEach((img) => {
+      img.style.width = `${w}px`;
+      img.style.height = 'auto';
+    });
+  } else {
+    // seluruh tinggi screenshot muat dalam satu layar
+    const availH = window.innerHeight - 60 - 24 - 56;
+    const fullH = entry.height / cssScale;
+    const k = Math.min(1, availH / fullH, maxW / naturalW);
+    imgs.forEach((img, i) => {
+      img.style.width = `${naturalW * k}px`;
+      img.style.height = `${(partHeights[i] / cssScale) * k}px`;
+    });
+  }
 }
 
-function fmtSize(bytes) {
-  return bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+function toggleZoom(e) {
+  const box = $('shots').getBoundingClientRect();
+  const ratio = (e.clientY - box.top) / box.height;
+  zoomed = !zoomed;
+  $('stage').className = `stage ${zoomed ? 'zoomed' : 'fit'}`;
+  layout();
+  if (zoomed) {
+    const nb = $('shots').getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + nb.top + nb.height * ratio - e.clientY, behavior: 'instant' });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  $('hint').textContent = zoomed ? 'Click to see the whole page' : 'Click the image to zoom in';
 }
 
 (async () => {
-  const id = decodeURIComponent(location.hash.slice(1));
-  const entry = id ? await shotGet(id).catch(() => null) : null;
-
+  entry = id ? await shotGet(id).catch(() => null) : null;
   if (!entry) {
     $('title').textContent = 'Screenshot not found';
-    $('shots').innerHTML = '<p class="empty">This screenshot has expired or was already cleaned up. Click the extension icon to take a new one.</p>';
+    $('shots').outerHTML = '<p class="empty">This screenshot was deleted. Open <a href="history.html">all screenshots</a> or take a new one.</p>';
+    $('hint').hidden = true;
     return;
   }
 
-  const parts = entry.parts;
-  const urls = parts.map((b) => URL.createObjectURL(b));
+  const settings = await getSettings();
   let host = '';
   try { host = new URL(entry.url).host; } catch {}
 
   document.title = `${entry.title || 'Screenshot'} · screenshot.in`;
   $('title').textContent = entry.title || 'Screenshot';
-  const size = parts.reduce((n, b) => n + b.size, 0);
-  $('info').textContent = [host, `${entry.width} × ${entry.height} px`, fmtSize(size), parts.length > 1 ? `${parts.length} parts` : '']
+  $('info').textContent = [host, `${entry.width} × ${entry.height} px`, fmtSize(entrySize(entry)), fmtDate(entry.created)]
     .filter(Boolean)
     .join(' · ');
 
-  for (const url of urls) {
+  for (const part of entry.parts) {
+    const bmp = await createImageBitmap(part);
+    partHeights.push(bmp.height);
+    bmp.close();
     const img = document.createElement('img');
-    img.src = url;
+    img.src = URL.createObjectURL(part);
     img.alt = entry.title || 'Screenshot';
+    img.draggable = false;
     $('shots').appendChild(img);
+    imgs.push(img);
   }
+  layout();
+  window.addEventListener('resize', layout);
+  $('shots').addEventListener('click', toggleZoom);
+  setTimeout(() => $('hint').classList.add('hide'), 4000);
 
+  const ext = settings.format === 'jpg' ? 'JPG' : 'PNG';
   const download = $('download');
+  download.title = `Download ${ext} (Ctrl+S)`;
   download.disabled = false;
-  download.textContent = parts.length > 1 ? `Download ${parts.length} PNGs` : 'Download PNG';
-  download.addEventListener('click', () => {
-    urls.forEach((url, i) => {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = parts.length > 1 ? `${entry.name}-${i + 1}.png` : `${entry.name}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    });
+  download.addEventListener('click', () => downloadImages(entry, settings.format));
+
+  $('pdf').disabled = false;
+  $('pdf').addEventListener('click', async () => {
+    toast('Making PDF…');
+    await downloadPdf(entry, settings.pdfPage);
   });
 
+  const edit = $('edit');
+  if (entry.parts.length === 1) {
+    edit.disabled = false;
+    edit.addEventListener('click', () => (location.href = `editor.html#${encodeURIComponent(id)}`));
+  } else {
+    edit.title = 'This page is too long to edit as one image';
+  }
+
   const copy = $('copy');
-  if (parts.length === 1 && navigator.clipboard && window.ClipboardItem) {
+  if (entry.parts.length === 1 && window.ClipboardItem) {
     copy.disabled = false;
     copy.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': parts[0] })]);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': entry.parts[0] })]);
         toast('Copied to clipboard');
       } catch (err) {
         console.error(err);
         toast('Copy failed, use Download instead');
       }
     });
-  } else if (parts.length > 1) {
+  } else {
     copy.title = 'Too long to copy as one image. Use Download.';
   }
 
-  // Ctrl/Cmd+S = download
+  $('delete').disabled = false;
+  $('delete').addEventListener('click', async () => {
+    if (!confirm('Delete this screenshot? This cannot be undone.')) return;
+    await shotDelete(id);
+    location.href = 'history.html';
+  });
+
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -81,5 +133,8 @@ function fmtSize(bytes) {
     }
   });
 
-  shotCleanup(id).catch(() => {});
+  if (params.get('download') === '1') {
+    history.replaceState(null, '', `result.html#${id}`);
+    downloadImages(entry, settings.format);
+  }
 })();

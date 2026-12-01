@@ -5,29 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>screenshot.in</title>
   <link rel="icon" href="icons/icon32.png" />
+  <link rel="stylesheet" href="ui.css" />
   <link rel="stylesheet" href="result.css" />
 </head>
 <body>
-  <header class="bar">
-    <div class="brand">
-      <img src="icons/icon32.png" alt="" width="22" height="22" />
+  <header class="topbar">
+    <a class="brand" href="history.html" title="All screenshots">
+      <img src="icons/logo.svg" alt="" width="28" height="28" />
       <span>screenshot<b>.in</b></span>
-    </div>
+    </a>
     <div class="meta">
-      <div id="title" class="title">Loading…</div>
+      <div id="title" class="title"></div>
       <div id="info" class="info"></div>
     </div>
-    <div class="actions">
-      <button id="copy" class="btn" disabled>Copy</button>
-      <button id="download" class="btn primary" disabled>Download PNG</button>
-    </div>
+    <nav class="tools">
+      <button id="edit" class="ibtn boxed" disabled>Edit</button>
+      <button id="delete" class="ibtn" data-icon="trash" title="Delete" disabled></button>
+      <button id="copy" class="ibtn" data-icon="copy" title="Copy image" disabled></button>
+      <button id="pdf" class="ibtn" data-icon="pdf" title="Download PDF" disabled></button>
+      <button id="download" class="ibtn" data-icon="download" title="Download image (Ctrl+S)" disabled></button>
+      <span class="sep"></span>
+      <a class="ibtn" data-icon="list" href="history.html" title="All screenshots"></a>
+      <a class="ibtn" data-icon="settings" href="options.html" title="Settings"></a>
+    </nav>
   </header>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <main id="stage" class="stage fit">
+    <div id="shots" class="shots"></div>
+  </main>
+  <p id="hint" class="hint">Click the image to zoom in</p>
 
-  <main id="shots" class="shots"></main>
-
-  <script src="db.js"></script>
+  <script src="shared.js"></script>
+  <script src="icons.js"></script>
   <script src="result.js"></script>
 </body>
 </html>

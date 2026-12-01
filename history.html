@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>All screenshots · screenshot.in</title>
+  <link rel="icon" href="icons/icon32.png" />
+  <link rel="stylesheet" href="ui.css" />
+  <link rel="stylesheet" href="history.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="history.html">
+      <img src="icons/logo.svg" alt="" width="28" height="28" />
+      <span>screenshot<b>.in</b></span>
+    </a>
+    <div class="meta"><div class="title">All screenshots</div><div id="total" class="info"></div></div>
+    <nav class="tools">
+      <a class="ibtn active" data-icon="list" href="history.html" title="All screenshots"></a>
+      <a class="ibtn" data-icon="settings" href="options.html" title="Settings"></a>
+    </nav>
+  </header>
+
+  <main class="list-wrap">
+    <div class="list-head">
+      <label class="check"><input type="checkbox" id="all" /> <span id="count">(0 selected)</span></label>
+      <div class="actions">
+        <button id="dl" class="btn" data-icon="download" disabled>Download</button>
+        <button id="del" class="btn danger" data-icon="trash" disabled>Delete</button>
+      </div>
+    </div>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty" hidden>No screenshots yet. Click the screenshot.in icon on any page to take one.</p>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="icons.js"></script>
+  <script src="history.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Settings · screenshot.in</title>
+  <link rel="icon" href="icons/icon32.png" />
+  <link rel="stylesheet" href="ui.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="history.html">
+      <img src="icons/logo.svg" alt="" width="28" height="28" />
+      <span>screenshot<b>.in</b></span>
+    </a>
+    <div class="meta"><div class="title">Settings</div></div>
+    <nav class="tools">
+      <a class="ibtn" data-icon="list" href="history.html" title="All screenshots"></a>
+      <a class="ibtn active" data-icon="settings" href="options.html" title="Settings"></a>
+    </nav>
+  </header>
+
+  <main class="settings">
+    <section>
+      <h2>Image</h2>
+      <div class="row">
+        <div><b>File format</b><p>PNG is sharp and lossless. JPG is much smaller.</p></div>
+        <select id="format">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+        </select>
+      </div>
+      <div class="row">
+        <div><b>PDF paper size</b><p>Long pages are split across several pages.</p></div>
+        <select id="pdfPage">
+          <option value="a4">A4</option>
+          <option value="letter">Letter</option>
+        </select>
+      </div>
+    </section>
+
+    <section>
+      <h2>Capture</h2>
+      <label class="row">
+        <div><b>Download right after capture</b><p>The result page still opens so you can edit it.</p></div>
+        <input type="checkbox" id="autoDownload" />
+      </label>
+      <label class="row">
+        <div><b>Hide sticky headers and floating buttons</b><p>They show once at the top instead of repeating down the image.</p></div>
+        <input type="checkbox" id="hideFixed" />
+      </label>
+      <div class="row">
+        <div><b>Keyboard shortcut</b><p>Default is <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Change it at chrome://extensions/shortcuts.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Privacy</h2>
+      <p class="note">Screenshots are stored only in this browser. Nothing is uploaded. Remove the extension or delete them from <a href="history.html">All screenshots</a> to clear them.</p>
+    </section>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="icons.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

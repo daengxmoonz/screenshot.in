@@ -1,0 +1,25 @@
+.settings { max-width: 720px; margin: 32px auto 64px; padding: 0 16px; }
+.settings section { background: var(--panel); border-radius: 12px; padding: 8px 24px 12px; margin-bottom: 20px; }
+.settings h2 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 16px 0 4px; font-weight: 600; }
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.settings h2 + .row { border-top: 0; }
+label.row { cursor: pointer; }
+.row p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.row select {
+  min-width: 110px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.row input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.note { color: var(--muted); margin: 8px 0 12px; }
+kbd { font: 12px ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: #f4f4f5; }

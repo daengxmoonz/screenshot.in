@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Editor · screenshot.in</title>
+  <link rel="icon" href="icons/icon32.png" />
+  <link rel="stylesheet" href="ui.css" />
+  <link rel="stylesheet" href="editor.css" />
+</head>
+<body>
+  <header class="topbar editbar">
+    <a id="back" class="ibtn" data-icon="back" title="Back"></a>
+    <span class="brand"><img src="icons/logo.svg" alt="" width="26" height="26" /><span>Editor</span></span>
+    <span class="sep"></span>
+
+    <div class="tools" id="tools">
+      <button class="ibtn" data-tool="rect" data-icon="rect" title="Rectangle (R)"></button>
+      <button class="ibtn" data-tool="oval" data-icon="oval" title="Oval (O)"></button>
+      <button class="ibtn" data-tool="line" data-icon="line" title="Line (L)"></button>
+      <button class="ibtn" data-tool="arrow" data-icon="arrow" title="Arrow (A)"></button>
+      <button class="ibtn" data-tool="text" data-icon="text" title="Text (T)"></button>
+      <button class="ibtn" data-tool="blur" data-icon="blur" title="Blur (B)"></button>
+      <button class="ibtn" data-tool="crop" data-icon="crop" title="Crop (C)"></button>
+    </div>
+    <span class="sep"></span>
+
+    <div class="colors" id="colors"></div>
+    <select id="size" class="size" title="Thickness">
+      <option value="2">Thin</option>
+      <option value="4" selected>Medium</option>
+      <option value="8">Thick</option>
+    </select>
+    <span class="sep"></span>
+
+    <button id="undo" class="ibtn" data-icon="undo" title="Undo (Ctrl+Z)" disabled></button>
+    <button id="redo" class="ibtn" data-icon="redo" title="Redo (Ctrl+Y)" disabled></button>
+    <span class="sep"></span>
+    <button id="zoomOut" class="ibtn" data-icon="zoomout" title="Zoom out"></button>
+    <span id="zoomVal" class="zoomval">100%</span>
+    <button id="zoomIn" class="ibtn" data-icon="zoomin" title="Zoom in"></button>
+
+    <span class="grow"></span>
+    <button id="download" class="ibtn" data-icon="download" title="Download"></button>
+    <button id="save" class="ibtn primary boxed" title="Save (Ctrl+S)">Save</button>
+  </header>
+
+  <main id="wrap" class="wrap">
+    <div id="holder" class="holder">
+      <canvas id="canvas"></canvas>
+    </div>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="icons.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>

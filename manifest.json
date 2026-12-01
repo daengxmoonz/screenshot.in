@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "screenshot.in",
-  "version": "1.0.0",
-  "description": "One click, the whole page. One click scrolls the page to the bottom and opens the whole page as one image, ready to download or copy.",
+  "version": "1.1.0",
+  "description": "One click, the whole page. Full-page screenshots with a simple editor, PDF export and history.",
   "action": {
     "default_title": "Screenshot the whole page",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -20,7 +21,8 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["activeTab", "scripting"],
+  "options_page": "options.html",
+  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage"],
   "commands": {
     "_execute_action": {
       "suggested_key": { "default": "Alt+Shift+S" },

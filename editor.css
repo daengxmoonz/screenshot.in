@@ -1,0 +1,56 @@
+.editbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.editbar .brand { font-size: 17px; }
+.grow { flex: 1; min-width: 8px; }
+
+.colors { display: flex; gap: 6px; padding: 0 4px; }
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #3f3f46;
+  cursor: pointer;
+  padding: 0;
+}
+.swatch.active { outline: 2px solid #fafafa; outline-offset: 2px; }
+
+.size {
+  height: 34px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 1px solid #3f3f46;
+  border-radius: 8px;
+  background: var(--bar);
+  color: var(--bar-text);
+  font: inherit;
+}
+
+.zoomval { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.wrap {
+  height: calc(100vh - 60px);
+  overflow: auto;
+  padding: 32px;
+}
+.holder {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.18);
+  background: #fff;
+}
+.holder canvas { display: block; cursor: crosshair; touch-action: none; }
+.holder.text-tool canvas { cursor: text; }
+
+.text-input {
+  position: absolute;
+  z-index: 5;
+  min-width: 120px;
+  margin: 0;
+  padding: 0 2px;
+  border: 1px dashed #71717a;
+  background: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.25;
+  outline: none;
+}

@@ -1,42 +1,73 @@
-// screenshot.in: klik ikon -> halaman di-scroll per layar sampai bawah,
-// tiap layar difoto, disatukan jadi satu PNG, lalu hasilnya dibuka di tab baru.
+// screenshot.in: popup minta mulai -> halaman di-scroll per layar sampai bawah,
+// tiap layar difoto, disatukan jadi satu gambar, lalu hasilnya dibuka di tab baru.
 
-importScripts('db.js');
+importScripts('shared.js');
 
-const CAPTURE_GAP_MS = 550;   // Chrome membatasi captureVisibleTab sekitar 2x per detik
+const CAPTURE_GAP_MS = 550;    // Chrome membatasi captureVisibleTab sekitar 2x per detik
 const MAX_PAGE_CSS_PX = 60000; // batas tinggi halaman (supaya infinite scroll tidak jalan terus)
-const MAX_PART_PX = 30000;    // batas tinggi satu gambar; lebih dari ini dipecah jadi beberapa bagian
+const MAX_PART_PX = 30000;     // batas tinggi satu gambar; lebih dari ini dipecah jadi beberapa bagian
+const OVERLAP_CSS_PX = 4;      // tiap layar ditumpuk sedikit supaya sambungan tidak meninggalkan garis
 
-let busy = false;
+let job = null; // { tabId, done, total }
 
-chrome.action.onClicked.addListener(async (tab) => {
-  if (busy) return;
-  busy = true;
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg.type === 'start') {
+    if (!job) start(msg.tab);
+    sendResponse(job);
+  } else if (msg.type === 'status') {
+    sendResponse(job);
+  }
+});
+
+async function start(tab) {
+  job = { tabId: tab.id, done: 0, total: 1 };
   try {
     await capturePage(tab);
     await setBadge('', '');
   } catch (err) {
     console.error('screenshot.in:', err);
+    broadcast({ type: 'error', message: friendlyError(err) });
     await setBadge('ERR', '#dc2626');
     setTimeout(() => setBadge('', ''), 4000);
   } finally {
-    busy = false;
+    job = null;
   }
-});
+}
+
+function progress(done, total) {
+  job.done = done;
+  job.total = total;
+  broadcast({ type: 'progress', done, total });
+  setBadge(`${Math.min(99, Math.round((done / total) * 100))}%`, '#16a34a');
+}
+
+function broadcast(msg) {
+  chrome.runtime.sendMessage(msg).catch(() => {}); // popup bisa saja sudah tertutup
+}
+
+function friendlyError(err) {
+  const m = String((err && err.message) || err);
+  if (/cannot (access|be scripted)|chrome:\/\/|extensions gallery|webstore/i.test(m)) {
+    return "Chrome doesn't allow extensions to capture this page.";
+  }
+  return 'Capture failed. Reload the page and try again.';
+}
 
 async function capturePage(tab) {
+  const settings = await getSettings();
   const target = { tabId: tab.id };
   const info = await run(target, preparePage);
   const pageH = Math.min(info.height, MAX_PAGE_CSS_PX);
-  const steps = Math.max(1, Math.ceil(pageH / info.viewH));
+  const step = Math.max(1, info.viewH - OVERLAP_CSS_PX);
+  const total = Math.max(1, Math.ceil(Math.max(0, pageH - info.viewH) / step) + 1);
   const shots = [];
 
   try {
     let y = 0;
-    for (let i = 0; i < steps + 1; i++) {
-      await setBadge(`${Math.min(99, Math.round((i / steps) * 100))}%`, '#16a34a');
-      // Mulai foto kedua, elemen fixed/sticky (header, tombol chat) disembunyikan biar tidak dobel.
-      const actualY = await run(target, scrollToY, [y, i > 0]);
+    for (let i = 0; i < total + 1; i++) {
+      progress(i, total);
+      // Mulai layar kedua, elemen fixed/sticky (header, tombol chat) disembunyikan biar tidak dobel.
+      const actualY = await run(target, scrollToY, [y, settings.hideFixed && i > 0]);
       await sleep(CAPTURE_GAP_MS);
       const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
       shots.push({ y: actualY, dataUrl });
@@ -44,30 +75,34 @@ async function capturePage(tab) {
       const reachedEnd = actualY + info.viewH >= pageH - 1;
       const stuck = i > 0 && actualY < y - 1; // halaman tidak bisa di-scroll lebih jauh
       if (reachedEnd || stuck) break;
-      y += info.viewH;
+      y += step;
     }
+    progress(total, total);
   } finally {
     await run(target, restorePage).catch(() => {});
   }
 
-  await setBadge('...', '#16a34a');
-  await stitchAndOpen(shots, info.viewW, pageH, tab);
+  await stitchAndOpen(shots, info, pageH, tab, settings);
 }
 
-async function stitchAndOpen(shots, viewW, pageH, tab) {
+async function stitchAndOpen(shots, info, pageH, tab, settings) {
   const frames = await Promise.all(
     shots.map(async (s) => ({
       y: s.y,
       bmp: await createImageBitmap(await (await fetch(s.dataUrl)).blob()),
     })),
   );
+  frames.sort((a, b) => a.y - b.y);
 
-  const scale = frames[0].bmp.width / viewW; // devicePixelRatio + zoom
+  const scale = frames[0].bmp.width / info.viewW; // devicePixelRatio + zoom
   const width = frames[0].bmp.width;
   const total = Math.min(
     Math.round(pageH * scale),
     Math.max(...frames.map((f) => Math.round(f.y * scale) + f.bmp.height)),
   );
+  // Baris paling atas tiap layar (kecuali yang pertama) dilewati dan ditumpuk ke layar sebelumnya.
+  // Tepi layar yang kadang meleset 1 px (skala layar 125%/150%) jadi tidak terlihat sebagai garis.
+  const skip = Math.max(1, Math.round(scale));
   const parts = Math.ceil(total / MAX_PART_PX);
   const blobs = [];
 
@@ -76,39 +111,46 @@ async function stitchAndOpen(shots, viewW, pageH, tab) {
     const h = Math.min(MAX_PART_PX, total - offset);
     const canvas = new OffscreenCanvas(width, h);
     const ctx = canvas.getContext('2d');
-    for (const f of frames) {
-      const top = Math.round(f.y * scale) - offset;
-      if (top < h && top + f.bmp.height > 0) ctx.drawImage(f.bmp, 0, top);
-    }
+    frames.forEach((f, k) => {
+      const srcTop = k === 0 ? 0 : skip;
+      const srcH = f.bmp.height - srcTop;
+      const top = Math.round(f.y * scale) + srcTop - offset;
+      if (top < h && top + srcH > 0) ctx.drawImage(f.bmp, 0, srcTop, width, srcH, 0, top, width, srcH);
+    });
     blobs.push(await canvas.convertToBlob({ type: 'image/png' }));
   }
+
+  const thumb = await makeThumb(frames[0].bmp);
   frames.forEach((f) => f.bmp.close());
 
-  // Simpan di IndexedDB milik ekstensi, lalu halaman hasil membacanya lewat id.
   const id = crypto.randomUUID();
+  const created = Date.now();
   await shotPut(id, {
-    created: Date.now(),
+    created,
     title: tab.title || '',
     url: tab.url || '',
-    name: fileBase(tab.title),
+    name: fileBase(tab.title, created),
     width,
     height: total,
+    scale,
     parts: blobs,
+    thumb,
   });
-  await chrome.tabs.create({ url: `result.html#${id}`, index: tab.index + 1, openerTabId: tab.id });
+  const auto = settings.autoDownload ? '?download=1' : '';
+  await chrome.tabs.create({ url: `result.html${auto}#${id}`, index: tab.index + 1, openerTabId: tab.id });
 }
 
 // ---------- fungsi yang dijalankan di dalam halaman (harus berdiri sendiri) ----------
 
 function preparePage() {
   const style = document.createElement('style');
-  style.id = '__fps_style';
+  style.id = '__ssin_style';
   style.textContent =
     'html,body{scroll-behavior:auto!important;scrollbar-width:none!important}' +
     '::-webkit-scrollbar{display:none!important}';
   (document.head || document.documentElement).appendChild(style);
-  window.__fps = { x: window.scrollX, y: window.scrollY, hidden: [], hiddenDone: false };
-  const root = document.documentElement;
+  window.__ssin = { x: window.scrollX, y: window.scrollY, hidden: [], hiddenDone: false };
+  const root = document.scrollingElement || document.documentElement;
   return {
     height: Math.max(root.scrollHeight, document.body ? document.body.scrollHeight : 0),
     viewH: window.innerHeight,
@@ -117,17 +159,16 @@ function preparePage() {
 }
 
 function scrollToY(y, hideFixed) {
-  const s = window.__fps;
+  const s = window.__ssin;
   if (hideFixed && s && !s.hiddenDone) {
     for (const el of document.querySelectorAll('body *')) {
       const pos = getComputedStyle(el).position;
       if (pos === 'fixed' || pos === 'sticky') {
-        s.hidden.push([
-          el,
-          el.style.getPropertyValue('visibility'),
-          el.style.getPropertyPriority('visibility'),
-        ]);
-        el.style.setProperty('visibility', 'hidden', 'important');
+        const st = el.style;
+        s.hidden.push([el, st.getPropertyValue('visibility'), st.getPropertyPriority('visibility'), st.getPropertyValue('opacity'), st.getPropertyPriority('opacity')]);
+        // opacity juga dinolkan: anak elemen yang memaksa visibility:visible tetap ikut hilang
+        st.setProperty('visibility', 'hidden', 'important');
+        st.setProperty('opacity', '0', 'important');
       }
     }
     s.hiddenDone = true;
@@ -137,16 +178,18 @@ function scrollToY(y, hideFixed) {
 }
 
 function restorePage() {
-  const s = window.__fps;
+  const s = window.__ssin;
   if (!s) return;
-  for (const [el, value, priority] of s.hidden) {
-    if (value) el.style.setProperty('visibility', value, priority);
+  for (const [el, vis, visP, op, opP] of s.hidden) {
+    if (vis) el.style.setProperty('visibility', vis, visP);
     else el.style.removeProperty('visibility');
+    if (op) el.style.setProperty('opacity', op, opP);
+    else el.style.removeProperty('opacity');
   }
   window.scrollTo(s.x, s.y);
-  const style = document.getElementById('__fps_style');
+  const style = document.getElementById('__ssin_style');
   if (style) style.remove();
-  delete window.__fps;
+  delete window.__ssin;
 }
 
 // ---------- helper ----------
@@ -165,17 +208,3 @@ function setBadge(text, color) {
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
-
-function fileBase(title) {
-  const clean = (title || '')
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+|\.+$/g, '')
-    .slice(0, 80);
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-  return `${clean || 'screenshot'}_${stamp}`;
-}
-
