@@ -8,7 +8,7 @@ Everything you need for the Chrome Web Store Developer Dashboard, in the order t
 
 ## Store listing tab
 
-**Name** (from the manifest): `screenshot.in`
+**Name** (from the manifest): `screenshot.in – Full Page Screenshot`
 
 **Summary** (max 132 chars, from the manifest):
 ```
