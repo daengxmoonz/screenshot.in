@@ -15,6 +15,7 @@
     <span class="sep"></span>
 
     <div class="tools" id="tools">
+      <button class="ibtn" data-tool="select" data-icon="pointer" title="Select &amp; move (V)"></button>
       <button class="ibtn" data-tool="rect" data-icon="rect" title="Rectangle (R)"></button>
       <button class="ibtn" data-tool="oval" data-icon="oval" title="Oval (O)"></button>
       <button class="ibtn" data-tool="line" data-icon="line" title="Line (L)"></button>
@@ -27,11 +28,6 @@
     <span class="sep"></span>
 
     <div class="colors" id="colors"></div>
-    <select id="size" class="size" title="Thickness">
-      <option value="2">Thin</option>
-      <option value="4" selected>Medium</option>
-      <option value="8">Thick</option>
-    </select>
     <span class="sep"></span>
 
     <button id="undo" class="ibtn" data-icon="undo" title="Undo (Ctrl+Z)" disabled></button>
@@ -47,34 +43,41 @@
   </header>
 
   <div class="workspace">
+    <aside class="layers-panel">
+      <div class="side-title">Layers</div>
+      <ul id="layers" class="layers"></ul>
+      <p id="noLayers" class="side-hint">Draw a shape, arrow, text or blur. It shows up here.</p>
+    </aside>
+
     <main id="wrap" class="wrap">
       <div id="holder" class="holder">
         <canvas id="canvas"></canvas>
       </div>
     </main>
 
-    <aside id="panel" class="panel" hidden>
-      <div class="panel-head">
-        <b>Format</b>
-        <button id="panelClose" class="close" title="Close (Esc)">×</button>
+    <aside id="side" class="side">
+      <div id="props" hidden></div>
+
+      <div id="format">
+        <div class="side-title">Format</div>
+        <section>
+          <h3>URL &amp; Browser</h3>
+          <div id="opt-browser" class="opts"></div>
+        </section>
+        <section>
+          <h3>Date &amp; Time of Capture</h3>
+          <div id="opt-date" class="opts"></div>
+        </section>
+        <section>
+          <h3>Padding</h3>
+          <div id="opt-pad" class="opts"></div>
+          <div id="bg-row" class="bg-row">
+            <span>Background</span>
+            <div id="opt-bg" class="bgs"></div>
+          </div>
+          <label class="check-row"><input type="checkbox" id="opt-round" /> Rounded corners &amp; shadow</label>
+        </section>
       </div>
-      <section>
-        <h3>URL &amp; Browser</h3>
-        <div id="opt-browser" class="opts"></div>
-      </section>
-      <section>
-        <h3>Date &amp; Time of Capture</h3>
-        <div id="opt-date" class="opts"></div>
-      </section>
-      <section>
-        <h3>Padding</h3>
-        <div id="opt-pad" class="opts"></div>
-        <div id="bg-row" class="bg-row">
-          <span>Background</span>
-          <div id="opt-bg" class="bgs"></div>
-        </div>
-        <label class="round"><input type="checkbox" id="opt-round" /> Rounded corners &amp; shadow</label>
-      </section>
     </aside>
   </div>
 

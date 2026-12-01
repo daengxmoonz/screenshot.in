@@ -7,6 +7,7 @@ const ICONS = {
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  pointer: '<path d="M5 3l14 8-6 1.5L10 19z"/>',
   rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>',
   oval: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',
   line: '<path d="M5 19 19 5"/>',
