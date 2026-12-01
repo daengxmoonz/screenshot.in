@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "screenshot.in",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "One click, the whole page. Full-page screenshots with a simple editor, PDF export and history.",
   "action": {
     "default_title": "Screenshot the whole page",

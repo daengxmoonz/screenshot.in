@@ -50,7 +50,40 @@ function friendlyError(err) {
   if (/cannot (access|be scripted)|chrome:\/\/|extensions gallery|webstore/i.test(m)) {
     return "Chrome doesn't allow extensions to capture this page.";
   }
+  if (/TAB_CLOSED|No tab with id/i.test(m)) return 'The tab was closed during capture.';
+  if (/TAB_NAVIGATED|activeTab|all_urls/i.test(m)) {
+    return 'The page changed during capture. Click the icon to try again.';
+  }
   return 'Capture failed. Reload the page and try again.';
+}
+
+// Izin activeTab hanya berlaku untuk tab yang diklik, dan captureVisibleTab memotret tab yang
+// sedang tampil. Jadi sebelum tiap foto: pastikan tab itu masih ada, masih di situs yang sama,
+// dan sedang tampil di depan (misalnya kalau pengguna sempat pindah tab).
+async function ensureFront(tab, startUrl) {
+  const t = await chrome.tabs.get(tab.id).catch(() => null);
+  if (!t) throw new Error('TAB_CLOSED');
+  try {
+    if (t.url && startUrl && new URL(t.url).origin !== new URL(startUrl).origin) throw new Error('TAB_NAVIGATED');
+  } catch (e) {
+    if (e.message === 'TAB_NAVIGATED') throw e;
+  }
+  if (!t.active) {
+    await chrome.tabs.update(tab.id, { active: true });
+    await sleep(400);
+  }
+}
+
+async function captureTab(tab, startUrl) {
+  await ensureFront(tab, startUrl);
+  try {
+    return await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+  } catch (err) {
+    // tab lain sempat tampil tepat saat memotret: bawa tab kembali ke depan lalu coba sekali lagi
+    await ensureFront(tab, startUrl);
+    await sleep(CAPTURE_GAP_MS);
+    return chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+  }
 }
 
 async function capturePage(tab) {
@@ -67,9 +100,10 @@ async function capturePage(tab) {
     for (let i = 0; i < total + 1; i++) {
       progress(i, total);
       // Mulai layar kedua, elemen fixed/sticky (header, tombol chat) disembunyikan biar tidak dobel.
+      await ensureFront(tab, tab.url);
       const actualY = await run(target, scrollToY, [y, settings.hideFixed && i > 0]);
       await sleep(CAPTURE_GAP_MS);
-      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+      const dataUrl = await captureTab(tab, tab.url);
       shots.push({ y: actualY, dataUrl });
 
       const reachedEnd = actualY + info.viewH >= pageH - 1;

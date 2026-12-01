@@ -54,6 +54,15 @@ function fail(message) {
   track.hidden = true;
 }
 
+// Selama capture berjalan, link di popup dibuka di tab belakang supaya tab yang sedang difoto tetap di depan.
+document.querySelectorAll('footer a').forEach((a) => {
+  a.addEventListener('click', (e) => {
+    if (finished) return;
+    e.preventDefault();
+    chrome.tabs.create({ url: a.href, active: false });
+  });
+});
+
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'progress') onProgress(msg.done, msg.total);
   if (msg.type === 'error') fail(msg.message);
