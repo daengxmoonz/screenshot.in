@@ -12,17 +12,46 @@ let job = null; // { tabId, done, total }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === 'start') {
-    if (!job) start(msg.tab);
+    if (!job) start(msg.tab, 'full');
     sendResponse(job);
   } else if (msg.type === 'status') {
     sendResponse(job);
   }
 });
 
-async function start(tab) {
+// Klik ikon = full page (lewat popup). Layar yang terlihat saja: Alt+Shift+V atau klik kanan.
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === 'capture-visible') startFromShortcut(tab, 'visible');
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.removeAll(() => {
+    const contexts = ['action', 'page'];
+    chrome.contextMenus.create({ id: 'full', title: 'Capture full page', contexts });
+    chrome.contextMenus.create({ id: 'visible', title: 'Capture visible area', contexts });
+  });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'full' || info.menuItemId === 'visible') startFromShortcut(tab, info.menuItemId);
+});
+
+async function startFromShortcut(tab, mode) {
+  if (!tab) [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (job || !tab) return;
+  if (!/^(https?|file):/.test(tab.url || '')) {
+    await setBadge('ERR', '#dc2626');
+    setTimeout(() => setBadge('', ''), 4000);
+    return;
+  }
+  start(tab, mode);
+}
+
+async function start(tab, mode) {
   job = { tabId: tab.id, done: 0, total: 1 };
   try {
-    await capturePage(tab);
+    if (mode === 'visible') await captureVisible(tab);
+    else await capturePage(tab);
     await setBadge('', '');
   } catch (err) {
     console.error('screenshot.in:', err);
@@ -130,13 +159,11 @@ async function stitchAndOpen(shots, info, pageH, tab, settings) {
 
   const scale = frames[0].bmp.width / info.viewW; // devicePixelRatio + zoom
   const width = frames[0].bmp.width;
-  const total = Math.min(
-    Math.round(pageH * scale),
-    Math.max(...frames.map((f) => Math.round(f.y * scale) + f.bmp.height)),
-  );
   // Baris paling atas tiap layar (kecuali yang pertama) dilewati dan ditumpuk ke layar sebelumnya.
   // Tepi layar yang kadang meleset 1 px (skala layar 125%/150%) jadi tidak terlihat sebagai garis.
   const skip = Math.max(1, Math.round(scale));
+  const { ops, total, fill } =
+    info.mode === 'element' ? planElement(frames, info, pageH, scale, skip) : planWindow(frames, pageH, scale, skip);
   const parts = Math.ceil(total / MAX_PART_PX);
   const blobs = [];
 
@@ -145,12 +172,14 @@ async function stitchAndOpen(shots, info, pageH, tab, settings) {
     const h = Math.min(MAX_PART_PX, total - offset);
     const canvas = new OffscreenCanvas(width, h);
     const ctx = canvas.getContext('2d');
-    frames.forEach((f, k) => {
-      const srcTop = k === 0 ? 0 : skip;
-      const srcH = f.bmp.height - srcTop;
-      const top = Math.round(f.y * scale) + srcTop - offset;
-      if (top < h && top + srcH > 0) ctx.drawImage(f.bmp, 0, srcTop, width, srcH, 0, top, width, srcH);
-    });
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(0, 0, width, h);
+    }
+    for (const o of ops) {
+      const top = o.dy - offset;
+      if (o.sh > 0 && top < h && top + o.sh > 0) ctx.drawImage(o.bmp, o.sx, o.sy, o.sw, o.sh, o.sx, top, o.sw, o.sh);
+    }
     blobs.push(await canvas.convertToBlob({ type: 'image/png' }));
   }
 
@@ -174,21 +203,125 @@ async function stitchAndOpen(shots, info, pageH, tab, settings) {
   await chrome.tabs.create({ url: `result.html${auto}#${id}`, index: tab.index + 1, openerTabId: tab.id });
 }
 
+// Halaman biasa: tiap layar ditempel utuh sesuai posisi scroll-nya.
+function planWindow(frames, pageH, scale, skip) {
+  const ops = frames.map((f, k) => {
+    const sy = k === 0 ? 0 : skip;
+    return { bmp: f.bmp, sx: 0, sy, sw: f.bmp.width, sh: f.bmp.height - sy, dy: Math.round(f.y * scale) + sy };
+  });
+  const total = Math.min(
+    Math.round(pageH * scale),
+    Math.max(...frames.map((f) => Math.round(f.y * scale) + f.bmp.height)),
+  );
+  return { ops, total, fill: null };
+}
+
+// Web app yang di-scroll di dalam kotak (Google Drive, Gmail, dll): layar pertama diambil utuh
+// (header, sidebar), layar berikutnya cuma isi kotaknya, lalu bagian di bawah kotak dari layar terakhir.
+function planElement(frames, info, pageH, scale, skip) {
+  const first = frames[0].bmp;
+  const width = first.width;
+  const frameH = first.height;
+  const L = Math.max(0, Math.round(info.box.left * scale));
+  const T = Math.max(0, Math.round(info.box.top * scale));
+  const W = Math.min(width - L, Math.round(info.box.width * scale));
+  const H = Math.min(frameH - T, Math.round(info.box.height * scale));
+  const contentH = Math.min(
+    Math.round(pageH * scale),
+    Math.max(...frames.map((f) => Math.round(f.y * scale) + H)),
+  );
+  const bottom = Math.max(0, frameH - T - H);
+
+  const ops = [{ bmp: first, sx: 0, sy: 0, sw: width, sh: T + H, dy: 0 }];
+  frames.slice(1).forEach((f) => {
+    ops.push({ bmp: f.bmp, sx: L, sy: T + skip, sw: W, sh: H - skip, dy: T + Math.round(f.y * scale) + skip });
+  });
+  const last = frames[frames.length - 1].bmp;
+  ops.push({ bmp: last, sx: 0, sy: T + H, sw: width, sh: bottom, dy: T + contentH });
+
+  // Di samping kotak (mis. bawah sidebar) tidak ada isi: diwarnai sama dengan latar sidebar.
+  let fill = null;
+  if (W < width) {
+    const x = L > 2 ? L - 2 : Math.min(width - 1, L + W + 1);
+    const c = new OffscreenCanvas(1, 1).getContext('2d');
+    c.drawImage(first, x, Math.max(0, T + H - 2), 1, 1, 0, 0, 1, 1);
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+    fill = `rgb(${r},${g},${b})`;
+  }
+  return { ops, total: T + contentH + bottom, fill };
+}
+
+// Hanya layar yang sedang terlihat, tanpa scroll.
+async function captureVisible(tab) {
+  const settings = await getSettings();
+  progress(0, 1);
+  const view = await run({ tabId: tab.id }, () => ({ w: window.innerWidth, h: window.innerHeight }));
+  const dataUrl = await captureTab(tab, tab.url);
+  progress(1, 1);
+  await stitchAndOpen([{ y: 0, dataUrl }], { mode: 'window', viewW: view.w, viewH: view.h }, view.h, tab, settings);
+}
+
 // ---------- fungsi yang dijalankan di dalam halaman (harus berdiri sendiri) ----------
 
 function preparePage() {
   const style = document.createElement('style');
   style.id = '__ssin_style';
   style.textContent =
-    'html,body{scroll-behavior:auto!important;scrollbar-width:none!important}' +
+    '*,html,body{scroll-behavior:auto!important;scrollbar-width:none!important}' +
     '::-webkit-scrollbar{display:none!important}';
   (document.head || document.documentElement).appendChild(style);
-  window.__ssin = { x: window.scrollX, y: window.scrollY, hidden: [], hiddenDone: false };
+  const s = { x: window.scrollX, y: window.scrollY, hidden: [], hiddenDone: false, el: null, elY: 0 };
+  window.__ssin = s;
   const root = document.scrollingElement || document.documentElement;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const rootH = Math.max(root.scrollHeight, document.body ? document.body.scrollHeight : 0);
+
+  // Apakah window-nya sendiri benar-benar bisa di-scroll? Dites langsung, karena banyak web app
+  // (Google Drive, Gmail, Slack) punya scrollHeight lebih dari layar tapi html/body overflow:hidden.
+  let rootScrolls = false;
+  if (rootH - vh > 8) {
+    const y0 = window.scrollY;
+    window.scrollTo(0, y0 > 0 ? y0 - 1 : 1);
+    rootScrolls = window.scrollY !== y0;
+    window.scrollTo(s.x, y0);
+  }
+  if (rootScrolls) return { mode: 'window', height: rootH, viewH: vh, viewW: vw };
+
+  // Kalau tidak: cari kotak yang di-scroll di dalam halaman, ambil yang paling luas di layar.
+  let best = null;
+  let bestArea = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.scrollHeight - el.clientHeight <= 8 || el.clientHeight < 100) continue;
+    const oy = getComputedStyle(el).overflowY;
+    if (oy !== 'auto' && oy !== 'scroll' && oy !== 'overlay') continue;
+    const r = el.getBoundingClientRect();
+    const w = Math.min(r.right, vw) - Math.max(r.left, 0);
+    const h = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    const area = w > 0 && h > 0 ? w * h : 0;
+    if (area > bestArea) {
+      best = el;
+      bestArea = area;
+    }
+  }
+  if (!best || bestArea < vw * vh * 0.15) return { mode: 'window', height: rootH, viewH: vh, viewW: vw };
+
+  s.el = best;
+  s.elY = best.scrollTop;
+  best.scrollTop = 0;
+  const r = best.getBoundingClientRect();
+  // area isi kotak (tanpa border), dalam koordinat layar; dibatasi supaya tidak keluar layar
+  const top = Math.max(0, r.top + best.clientTop);
+  const left = Math.max(0, r.left + best.clientLeft);
+  const bottom = Math.min(vh, r.top + best.clientTop + best.clientHeight);
+  const right = Math.min(vw, r.left + best.clientLeft + best.clientWidth);
   return {
-    height: Math.max(root.scrollHeight, document.body ? document.body.scrollHeight : 0),
-    viewH: window.innerHeight,
-    viewW: window.innerWidth,
+    mode: 'element',
+    height: best.scrollHeight,
+    viewH: bottom - top,
+    viewW: vw,
+    winH: vh,
+    box: { top, left, width: right - left, height: bottom - top },
   };
 }
 
@@ -196,6 +329,8 @@ function scrollToY(y, hideFixed) {
   const s = window.__ssin;
   if (hideFixed && s && !s.hiddenDone) {
     for (const el of document.querySelectorAll('body *')) {
+      // jangan sembunyikan pembungkus kotak yang sedang di-scroll (layout web app sering fixed)
+      if (s.el && el.contains(s.el)) continue;
       const pos = getComputedStyle(el).position;
       if (pos === 'fixed' || pos === 'sticky') {
         const st = el.style;
@@ -206,6 +341,10 @@ function scrollToY(y, hideFixed) {
       }
     }
     s.hiddenDone = true;
+  }
+  if (s && s.el) {
+    s.el.scrollTop = y;
+    return s.el.scrollTop;
   }
   window.scrollTo(0, y);
   return window.scrollY;
@@ -220,6 +359,7 @@ function restorePage() {
     if (op) el.style.setProperty('opacity', op, opP);
     else el.style.removeProperty('opacity');
   }
+  if (s.el) s.el.scrollTop = s.elY;
   window.scrollTo(s.x, s.y);
   const style = document.getElementById('__ssin_style');
   if (style) style.remove();

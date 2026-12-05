@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "screenshot.in – Full Page Screenshot",
   "short_name": "screenshot.in",
-  "version": "1.3.3",
+  "version": "1.4.0",
   "description": "One click, the whole page. Full-page screenshots with a simple editor, PDF export and history.",
   "action": {
     "default_title": "Screenshot the whole page",
@@ -23,11 +23,15 @@
     "service_worker": "background.js"
   },
   "options_page": "options.html",
-  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage"],
+  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage", "contextMenus"],
   "commands": {
     "_execute_action": {
       "suggested_key": { "default": "Alt+Shift+S" },
       "description": "Screenshot the whole page"
+    },
+    "capture-visible": {
+      "suggested_key": { "default": "Alt+Shift+V" },
+      "description": "Screenshot the visible area only"
     }
   }
 }

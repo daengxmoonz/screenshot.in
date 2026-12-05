@@ -47,7 +47,8 @@
 
 | | |
 | --- | --- |
-| **Full-page capture** | Scrolls to the bottom on its own and stitches every screen into one sharp PNG. Sticky headers and chat buttons show once, not on every screen. |
+| **Full-page capture** | Scrolls to the bottom on its own and stitches every screen into one sharp PNG. Sticky headers and chat buttons show once, not on every screen. Web apps that scroll inside a panel (Google Drive, Gmail) work too. |
+| **Visible area** | Just what's on screen, no scrolling: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, or right-click the icon or the page. |
 | **Smooth progress** | A popup with a progress bar while it works. It sits outside the page, so it never shows up in the result. |
 | **Whole-page preview** | The result fits the screen top to bottom. Click to zoom in where you clicked, click again to zoom out. |
 | **Layer editor** | Rectangle, oval, line, arrow, text and blur. Each one is a layer you can select, move, resize, restyle or delete. Text is typed right in its box. |
@@ -61,7 +62,7 @@
 
 | Where | Keys |
 | --- | --- |
-| Anywhere | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> capture the page |
+| Anywhere | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> capture the whole page · <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> capture the visible area |
 | Result page | <kbd>Ctrl</kbd>+<kbd>S</kbd> download |
 | Editor tools | <kbd>V</kbd> select · <kbd>R</kbd> rectangle · <kbd>O</kbd> oval · <kbd>L</kbd> line · <kbd>A</kbd> arrow · <kbd>T</kbd> text · <kbd>B</kbd> blur · <kbd>C</kbd> crop · <kbd>U</kbd> format |
 | Editor actions | <kbd>Delete</kbd> remove · arrow keys nudge · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo / redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save |
@@ -83,6 +84,7 @@ Works the same in Edge (`edge://extensions`) and Brave (`brave://extensions`).
 
 - `scripting` injects a tiny script that hides the scrollbar and turns off smooth scrolling.
 - The page is scrolled one viewport at a time and each view is captured with `chrome.tabs.captureVisibleTab`.
+- If the window itself can't scroll (web apps with `overflow: hidden` on the page), the largest scrolling panel is scrolled instead. The first view is kept whole, later views add only that panel's area.
 - Views overlap by a few pixels and the edge rows are skipped, so no seam lines show up at 125% or 150% display scaling.
 - From the second view on, `fixed` and `sticky` elements are hidden so they don't repeat down the image.
 - Frames are stitched on an `OffscreenCanvas` and kept in the extension's own IndexedDB.
@@ -94,6 +96,7 @@ Works the same in Edge (`edge://extensions`) and Brave (`brave://extensions`).
 | --- | --- |
 | `activeTab` | Capture only the tab you clicked on, only when you click |
 | `scripting` | Scroll the page and hide sticky elements while capturing |
+| `contextMenus` | The right-click "Capture full page" / "Capture visible area" items |
 | `storage` | Remember your settings |
 | `unlimitedStorage` | Keep long screenshots in your history |
 
@@ -102,7 +105,7 @@ No data leaves your browser. See the [privacy policy](PRIVACY.md).
 ## Limits
 
 - Chrome's own pages (`chrome://`, the Web Store) can't be captured. That's Chrome's rule.
-- Pages that scroll inside an inner box (some web apps) only capture the visible part.
+- On web apps that scroll inside a panel, only the largest panel is followed. Lists that load more items as you scroll are captured up to the length they had when the capture started.
 - Page height is capped at 60,000 px. Output taller than 30,000 px is split into parts, which can be downloaded but not edited as one image.
 - Chrome allows about two captures per second, so a long page takes a few seconds.
 
